@@ -79,6 +79,40 @@ function getNumberOfCommentPages() {
     return Math.max(1, Math.round(getNumberOfItemsToAdd() / 34));
 }
 
+function clickAll(page, selector, count) {
+    const els = page.querySelectorAll(selector);
+    for (let i = 0; i < count; i++)
+        els[i].click();
+}
+
+function triageIssues(page, { clearFilter = false, sortCol, expands = 0, statuses = 0, stars = 0 }) {
+    if (clearFilter)
+        page.querySelector("#filter-clear").click();
+    if (sortCol)
+        page.querySelector(`.sort-col[data-col="${sortCol}"]`).click();
+    if (expands)
+        clickAll(page, ".row-expand", expands);
+    if (statuses)
+        clickAll(page, ".row-status", statuses);
+    if (stars)
+        clickAll(page, ".row-star", stars);
+}
+
+function editSpecDoc(page, { boldTwice = true, upvotes = 0, replies = 0 } = {}) {
+    page.querySelector("#doc-insert-section").click();
+    page.querySelector("#doc-toggle-bold").click();
+    page.querySelector("#doc-toggle-code").click();
+    page.querySelector("#doc-insert-section").click();
+    if (boldTwice)
+        page.querySelector("#doc-toggle-bold").click();
+    page.querySelector("#doc-undo").click();
+    page.querySelector("#doc-redo").click();
+    if (upvotes)
+        clickAll(page, ".comment-upvote", upvotes);
+    if (replies)
+        clickAll(page, ".comment-reply", replies);
+}
+
 export const ExperimentalSuites = freezeSuites([
     {
         name: "TodoMVC-LocalStorage",
@@ -985,6 +1019,72 @@ export const ExperimentalSuites = freezeSuites([
                     await commitPendingUpdates();
                 }
             }),
+        ],
+    },
+    {
+        name: "Workspace-Vue",
+        url: "suites-experimental/workspace-vue/dist/index.html",
+        resources: "suites-experimental/workspace-vue/dist/resources.txt",
+        tags: ["workspace", "vue", "gc", "experimental"],
+        type: "continuous",
+        async prepare(page) {
+            await page.waitForElement("#workspace-ready");
+        },
+        tests: [
+            new BenchmarkTestStep("FilterCoreIssues", (page) => page.querySelector('.filter-priority[data-val="high"]').click()),
+            new BenchmarkTestStep("SortCoreIssues", (page) => {
+                page.querySelector("#filter-clear").click();
+                page.querySelector('.sort-col[data-col="priority"]').click();
+            }),
+            new BenchmarkTestStep("PaginateCoreIssues", (page) => page.querySelector("#page-next").click()),
+            new BenchmarkTestStep("TriageCoreIssues", (page) => triageIssues(page, { expands: 6, statuses: 4, stars: 4 })),
+            new BenchmarkTestStep("OpenCoreSpecDoc", (page) => page.querySelector(".row-open-doc").click()),
+            new BenchmarkTestStep("EditCoreSpecDoc", (page) => editSpecDoc(page)),
+            new BenchmarkTestStep("EngageCoreComments", (page) => {
+                clickAll(page, ".comment-upvote", 6);
+                clickAll(page, ".comment-toggle", 3);
+                clickAll(page, ".comment-reply", 2);
+            }),
+            new BenchmarkTestStep("OpenCoreAnalytics", (page) => page.querySelector("#tab-analytics").click()),
+            new BenchmarkTestStep("FilterCoreAnalytics", (page) => {
+                page.querySelector('.chart-breakdown[data-mode="priority"]').click();
+                page.querySelector('.chart-range[data-range="recent"]').click();
+            }),
+            new BenchmarkTestStep("SwitchToWebPlatform", (page) => page.querySelector('.project-btn[data-project="web-platform"]').click()),
+            new BenchmarkTestStep("FilterWebIssues", (page) => {
+                const search = page.querySelector("#issue-search");
+                search.setValue("layout");
+                search.dispatchEvent("input");
+            }),
+            new BenchmarkTestStep("TriageWebIssues", (page) => triageIssues(page, { clearFilter: true, sortCol: "estimate", expands: 5, statuses: 4 })),
+            new BenchmarkTestStep("OpenWebSpecDoc", (page) => page.querySelector(".row-open-doc").click()),
+            new BenchmarkTestStep("EditWebSpecAndComments", (page) => editSpecDoc(page, { upvotes: 6, replies: 3 })),
+            new BenchmarkTestStep("OpenWebAnalytics", (page) => page.querySelector("#tab-analytics").click()),
+            new BenchmarkTestStep("FilterWebAnalytics", (page) => page.querySelector('.chart-breakdown[data-mode="component"]').click()),
+            new BenchmarkTestStep("SwitchToCloudSync", (page) => page.querySelector('.project-btn[data-project="cloud-sync"]').click()),
+            new BenchmarkTestStep("TriageCloudIssues", (page) => triageIssues(page, { sortCol: "title", expands: 5, stars: 4 })),
+            new BenchmarkTestStep("PaginateCloudIssues", (page) => page.querySelector("#page-next").click()),
+            new BenchmarkTestStep("OpenCloudSpecDoc", (page) => page.querySelector(".row-open-doc").click()),
+            new BenchmarkTestStep("EditCloudSpecDoc", (page) => editSpecDoc(page, { boldTwice: false, replies: 3 })),
+            new BenchmarkTestStep("OpenCloudAnalytics", (page) => page.querySelector("#tab-analytics").click()),
+            new BenchmarkTestStep("SwitchToDesignSystem", (page) => page.querySelector('.project-btn[data-project="design-system"]').click()),
+            new BenchmarkTestStep("OpenDesignSpecDoc", (page) => page.querySelector(".row-open-doc").click()),
+            new BenchmarkTestStep("EditDesignSpecAndComments", (page) => editSpecDoc(page, { upvotes: 6, replies: 3 })),
+            new BenchmarkTestStep("NavigateBackToCachedIssues", (page) => page.querySelector("#btn-back").click()),
+            new BenchmarkTestStep("SwitchToMobileShell", (page) => page.querySelector('.project-btn[data-project="mobile-shell"]').click()),
+            new BenchmarkTestStep("FilterMobileIssues", (page) => page.querySelector('.filter-status[data-val="in_progress"]').click()),
+            new BenchmarkTestStep("PaginateMobileIssues", (page) => page.querySelector("#page-next").click()),
+            new BenchmarkTestStep("OpenMobileSpecDoc", (page) => page.querySelector(".row-open-doc").click()),
+            new BenchmarkTestStep("OpenMobileAnalytics", (page) => page.querySelector("#tab-analytics").click()),
+            new BenchmarkTestStep("FilterMobileAnalytics", (page) => {
+                page.querySelector('.chart-breakdown[data-mode="priority"]').click();
+                page.querySelector('.chart-range[data-range="recent"]').click();
+            }),
+            new BenchmarkTestStep("SwitchToObservability", (page) => page.querySelector('.project-btn[data-project="observability"]').click()),
+            new BenchmarkTestStep("TriageObservabilityIssues", (page) => triageIssues(page, { sortCol: "priority", expands: 5, stars: 4 })),
+            new BenchmarkTestStep("OpenObservabilitySpecDoc", (page) => page.querySelector(".row-open-doc").click()),
+            new BenchmarkTestStep("OpenObservabilityAnalytics", (page) => page.querySelector("#tab-analytics").click()),
+            new BenchmarkTestStep("ResetWorkspaceOverview", (page) => page.querySelector("#btn-reset").click()),
         ],
     },
 ]);
