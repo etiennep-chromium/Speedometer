@@ -1,0 +1,27 @@
+{
+    "name": "workspace-vue",
+    "version": "1.0.0",
+    "description": "Multi-view issue, document, and analytics workspace SPA built with Vue 3, TanStack Table/Query, TipTap, and Observable Plot.",
+    "private": true,
+    "type": "module",
+    "license": "BSD-2-Clause",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview"
+    },
+    "dependencies": {
+        "@observablehq/plot": "^0.6.16",
+        "@tanstack/vue-query": "^5.62.0",
+        "@tanstack/vue-table": "^8.20.5",
+        "@tiptap/core": "^2.10.3",
+        "@tiptap/pm": "^2.10.3",
+        "@tiptap/starter-kit": "^2.10.3",
+        "@tiptap/vue-3": "^2.10.3",
+        "vue": "^3.5.13"
+    },
+    "devDependencies": {
+        "@vitejs/plugin-vue": "^5.2.1",
+        "vite": "^5.4.11"
+    }
+}
